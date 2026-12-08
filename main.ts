@@ -1,8 +1,9 @@
-// PENALTY KINGS (Node 22, standard library only): a pixel-retro penalty
-// shootout tournament. Aim the reticle, lock the power, beat three keepers,
-// then guard your own goal against the CPU's kicks. The game is this
-// directory's game/ folder — plain static files a desktop browser loads
-// offline (game/index.html and its ES modules, no library, no network).
+// PENALTY KINGS 3D (Node 22, standard library only): a retro-3D penalty
+// shootout tournament. Aim the reticle on the 3D goal, lock the power, beat
+// three keepers, then guard your own goal against the CPU's kicks. The game
+// is this directory's game/ folder — plain static files a desktop browser
+// loads offline (game/index.html and its ES modules: a from-scratch software
+// 3D renderer, no library, no network).
 // This program hands it in: it copies game/ and screenshots/ from beside
 // this file to the output directory and writes dossier.json there, the
 // summary the judge reads, with the vendored make.fun library.
@@ -42,7 +43,7 @@ try {
   const dossier = buildDossier(out, caps);
   writeFileSync(join(out, 'dossier.json'), dossier);
   const shotCount = existsSync(join(out, 'screenshots')) ? readdirSync(join(out, 'screenshots')).length : 0;
-  console.log(`PENALTY KINGS hand-in ready: dossier.json ${Buffer.byteLength(dossier)} bytes, ${shotCount} screenshots, game/ copied to ${out}`);
+  console.log(`PENALTY KINGS 3D hand-in ready: dossier.json ${Buffer.byteLength(dossier)} bytes, ${shotCount} screenshots, game/ copied to ${out}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with

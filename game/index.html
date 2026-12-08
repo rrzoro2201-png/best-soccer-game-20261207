@@ -3,17 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PENALTY KINGS — win the shootout, take the crown</title>
+<title>PENALTY KINGS 3D — win the shootout, take the crown</title>
 <link rel="icon" href="data:,">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: #06121f; overflow: hidden; }
+  html, body { height: 100%; background: #040d18; overflow: hidden; font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; }
   #wrap { position: absolute; left: 50%; top: 50%; width: 1280px; height: 800px; transform-origin: center center; }
-  canvas { display: block; width: 1280px; height: 800px; image-rendering: pixelated; background: #0a1c30; cursor: crosshair; }
+  #scene { display: block; width: 1280px; height: 800px; image-rendering: pixelated; background: #07182c; cursor: crosshair; }
+  .hud { position: absolute; color: #eaf4ff; text-shadow: 0 2px 3px rgba(0,0,0,.65); pointer-events: none; }
+  #topbar { left: 10px; right: 10px; top: 8px; height: 96px; background: rgba(4,18,34,.88); border: 2px solid #2c5f8a; border-radius: 12px; display: flex; align-items: center; padding: 8px 18px; }
+  #roundInfo { width: 300px; }
+  #roundName { font-size: 30px; font-weight: 900; color: #ffd23e; letter-spacing: 1px; }
+  #matchup { font-size: 19px; font-weight: 700; }
+  #kickInfo { font-size: 17px; color: #9fd0ff; font-weight: 700; }
+  #scoreBox { flex: 1; text-align: center; }
+  #scoreLine { font-size: 58px; font-weight: 900; letter-spacing: 2px; line-height: 1; }
+  #scoreSub { font-size: 15px; color: #9fd0ff; font-weight: 800; letter-spacing: 3px; }
+  #dots { width: 300px; font-size: 17px; font-weight: 800; }
+  .dotRow { display: flex; align-items: center; gap: 5px; margin: 4px 0; }
+  .dotRow .who { width: 44px; color: #9fd0ff; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #b9d6f2; display: inline-block; }
+  .dot.goal { background: #35e08a; border-color: #d8ffe9; }
+  .dot.miss { background: #e8452c; border-color: #ffd9d2; }
+  .dot.sd { border-style: dashed; }
+  #bracket { left: 50%; transform: translateX(-50%); top: 112px; display: flex; gap: 8px; }
+  .pill { background: rgba(4,18,34,.85); border: 2px solid #2c5f8a; color: #cfe8ff; font-weight: 900; font-size: 15px; padding: 4px 16px; border-radius: 999px; }
+  .pill.now { background: #ffd23e; color: #14202e; border-color: #fff2b0; text-shadow: none; }
+  .pill.done { background: #1d7a4c; color: #eafff2; border-color: #5fd598; }
+  #logBox { left: 12px; bottom: 12px; width: 430px; background: rgba(3,16,28,.9); border: 2px solid #2c5f8a; border-radius: 12px; padding: 10px 14px; }
+  #logBox h3, #numBox h3 { font-size: 16px; color: #ffd23e; letter-spacing: 2px; margin-bottom: 5px; }
+  #logLines { font-size: 19px; line-height: 1.32; font-weight: 700; min-height: 100px; }
+  #logLines .old { color: #a9c8e8; font-weight: 600; }
+  #numBox { right: 12px; bottom: 12px; width: 330px; background: rgba(3,16,28,.9); border: 2px solid #2c5f8a; border-radius: 12px; padding: 10px 14px; font-size: 21px; font-weight: 800; line-height: 1.35; }
+  #numBox .hint { float: right; font-size: 14px; color: #9fd0ff; font-weight: 700; }
+  #promptBox { left: 50%; transform: translateX(-50%); bottom: 12px; width: 440px; text-align: center; background: rgba(3,16,28,.9); border: 2px solid #2c5f8a; border-radius: 12px; padding: 10px 14px; }
+  #prompt { font-size: 23px; font-weight: 900; min-height: 30px; }
+  #powerWrap { margin-top: 8px; height: 24px; border: 2px solid #b9d6f2; border-radius: 6px; position: relative; overflow: hidden; background: #0a2238; display: none; }
+  #powerFill { height: 100%; width: 0%; background: linear-gradient(90deg,#35e08a,#ffd23e 70%,#e8452c 88%); }
+  #powerDanger { position: absolute; right: 0; top: 0; bottom: 0; width: 12%; background: rgba(232,69,44,.35); border-left: 2px solid #e8452c; }
+  #powerNum { font-size: 17px; font-weight: 900; color: #ffd23e; margin-top: 3px; display: none; }
+  #banner { left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 96px; font-weight: 900; letter-spacing: 3px; color: #35e08a; display: none; text-align: center; -webkit-text-stroke: 3px rgba(3,20,12,.85); }
+  #banner.bad { color: #ff6a4d; -webkit-text-stroke: 3px rgba(30,6,2,.85); }
+  #bannerSub { font-size: 26px; color: #eaf4ff; -webkit-text-stroke: 0; letter-spacing: 0; }
+  #titlePanel { left: 50%; top: 54%; transform: translate(-50%,-50%); width: 820px; background: rgba(3,16,30,.9); border: 3px solid #2c5f8a; border-radius: 18px; padding: 20px 32px; text-align: center; display: none; }
+  #titlePanel h1 { font-size: 80px; line-height: .95; font-weight: 900; letter-spacing: 2px; }
+  #titlePanel h1 .a { color: #ffd23e; } #titlePanel h1 .b { color: #57c8ff; }
+  #titlePanel .tag { font-size: 24px; color: #cfe8ff; margin: 6px 0 16px; font-weight: 700; }
+  #titlePanel .rounds { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
+  #titlePanel .rcard { background: #123a5e; border: 2px solid #2c5f8a; border-radius: 12px; padding: 10px 14px; font-weight: 900; font-size: 16px; color: #ffd23e; }
+  #titlePanel .rcard span { display: block; color: #fff; font-size: 15px; margin-top: 3px; }
+  #titlePanel .rcard.gold { background: #ffd23e; color: #14202e; text-shadow: none; }
+  #titlePanel .how { font-size: 20px; line-height: 1.45; font-weight: 700; }
+  #titlePanel .how b { color: #ffd23e; }
+  #titlePanel .start { margin-top: 16px; font-size: 28px; font-weight: 900; color: #35e08a; }
+  #titlePanel .foot { margin-top: 6px; font-size: 16px; color: #9fd0ff; font-weight: 700; }
+  #tell { left: 50%; transform: translateX(-50%); top: 152px; font-size: 20px; font-weight: 900; color: #ffd23e; background: rgba(3,16,28,.88); border: 2px solid #ffd23e; border-radius: 10px; padding: 5px 18px; display: none; white-space: nowrap; }
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="game" width="1280" height="800"></canvas></div>
+<div id="wrap">
+  <canvas id="scene" width="640" height="400"></canvas>
+  <div class="hud" id="topbar">
+    <div id="roundInfo"><div id="roundName">QUARTER FINAL</div><div id="matchup">YOU vs FC PIXELTON</div><div id="kickInfo">KICK 1 OF 5</div></div>
+    <div id="scoreBox"><div id="scoreLine">YOU 0 — 0 CPU</div><div id="scoreSub">PENALTY SHOOTOUT</div></div>
+    <div id="dots"><div class="dotRow"><span class="who">YOU</span><span id="dotsYou"></span></div><div class="dotRow"><span class="who">CPU</span><span id="dotsCpu"></span></div></div>
+  </div>
+  <div class="hud" id="bracket"><span class="pill" id="pill0">QF</span><span class="pill" id="pill1">SF</span><span class="pill" id="pill2">FINAL</span><span class="pill" id="pill3">★</span></div>
+  <div class="hud" id="tell"></div>
+  <div class="hud" id="banner"><span id="bannerMain">GOAL!</span><div id="bannerSub"></div></div>
+  <div class="hud" id="logBox"><h3>MATCH LOG</h3><div id="logLines"></div></div>
+  <div class="hud" id="promptBox"><div id="prompt"></div><div id="powerWrap"><div id="powerFill"></div><div id="powerDanger"></div></div><div id="powerNum"></div></div>
+  <div class="hud" id="numBox"><span class="hint">Mouse + SPACE play everything</span><h3>YOUR NUMBERS</h3><div id="numLines">Goals 0<br>Saves 0<br>Streak 0</div></div>
+  <div class="hud" id="titlePanel">
+    <h1><span class="a">PENALTY</span><br><span class="b">KINGS</span></h1>
+    <div class="tag">Win the shootout. Take the crown.</div>
+    <div class="rounds">
+      <div class="rcard">QUARTER FINAL<span>FC PIXELTON</span></div>
+      <div class="rcard">SEMI FINAL<span>RETRO ROVERS</span></div>
+      <div class="rcard">FINAL<span>CHAMPION CITY</span></div>
+      <div class="rcard gold">★ CHAMPION ★<span>THE CROWN</span></div>
+    </div>
+    <div class="how"><b>HOW TO PLAY</b><br>Shoot: aim the reticle, lock it, then lock the power. Over 88 risks the sky!<br>Keep: read the run-up lean, pick one of 6 dive zones, save the day.<br>Best of 5 kicks each, then sudden death. Win 3 shootouts to lift the crown.</div>
+    <div class="start">CLICK OR PRESS ENTER TO START</div>
+    <div class="foot">Mouse + keyboard · sound on for whistles and roars</div>
+  </div>
+</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
