@@ -60,7 +60,7 @@ export function applyShot(state, n) {
     state.keep = { aiZone: 0, tellSide: 0, pickZone: null, quality: 0.8, offTarget: false };
     state.cursorZone = 3;
     state.phaseT = 1.0;
-    state.log = ['SUDDEN DEATH: you scored! CPU must score...', 'GOAL! Ice cold from you!', 'CPU scores. Level again.', 'FINAL: YOU vs CHAMPION CITY'];
+    state.log = ['SUDDEN DEATH: CPU must score...', 'GOAL! Ice cold from you!', 'CPU scores. Level again.', 'FINAL: YOU vs CHAMPION CITY'];
     state.phase = 'keepPick';
   }
 }

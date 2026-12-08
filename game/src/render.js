@@ -111,7 +111,11 @@ function drawBottom(ctx, state) {
   panel(ctx, 12, 636, 442, 152);
   text(ctx, 'MATCH LOG', 28, 664, 17, '#ffd34e', 'left');
   state.log.forEach((line, i) => {
-    text(ctx, line, 28, 694 + i * 26, 20, i === 0 ? '#ffffff' : '#bfe9ff', 'left', i === 0 ? 'bold' : 'normal');
+    ctx.font = `${i === 0 ? 'bold' : 'normal'} 20px Verdana, Geneva, sans-serif`;
+    let shown = line;
+    while (ctx.measureText(shown).width > 404 && shown.length > 4) shown = shown.slice(0, -2);
+    if (shown !== line) shown += '…';
+    text(ctx, shown, 28, 694 + i * 26, 20, i === 0 ? '#ffffff' : '#bfe9ff', 'left', i === 0 ? 'bold' : 'normal');
   });
 
   panel(ctx, 466, 636, 348, 152);
