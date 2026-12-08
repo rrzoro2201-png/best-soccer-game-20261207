@@ -54,11 +54,14 @@ function frame(now) {
   frame.last = t;
   game.update(dt);
   // Camera: gentle sway on the title screen, slight push-in during kicks.
-  let camPos = [0, 3.1, 16.8], camTgt = [0, -0.85, 0];
+  // Keeping phases pull back and up so the CPU shooter's full run-up body
+  // (and its lean tell) clears the bottom HUD boxes.
+  let camPos = [0, 3.1, 16.8], camTgt = [0, -0.85, 0], camFov = 44;
   if (st.phase === 'title') camPos = [Math.sin(t * 0.25) * 1.4, 3.3, 17.2];
   if (st.phase === 'kickAnim' || st.phase === 'keepAnim') camPos = [0, 2.9, 16.0];
-  if (st.frozen) camPos = [0, 3.1, 16.8];
-  renderer.setCamera(camPos, camTgt, 44);
+  if (st.phase === 'keepPick' || st.phase === 'keepAnim') { camPos = [0, 5.3, 20.8]; camTgt = [0, -0.35, 0]; camFov = 47; }
+  if (st.frozen && st.phase !== 'keepPick' && st.phase !== 'keepAnim') camPos = [0, 3.1, 16.8];
+  renderer.setCamera(camPos, camTgt, camFov);
   drawSkyAndGlow(t);
   buildScene(renderer, tex, st, t);
   drawOverlays(renderer, st, t);

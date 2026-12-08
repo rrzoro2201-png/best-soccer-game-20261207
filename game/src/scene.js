@@ -126,6 +126,10 @@ function drawFigure(r, joints, pos, facingY, kit) {
   const torsoC = V.lerp(j.pelvis, j.chest, 0.5);
   const tilt = Math.atan2(j.chest[0] - j.pelvis[0], Math.max(0.05, j.chest[1] - j.pelvis[1])) * 180 / Math.PI;
   r.addBox(torsoC, [0.46, 0.52, 0.26], kit.shirt, [0, facingY, -tilt]);
+  // Kit detail: a trim chest stripe and sock bands so figures read as
+  // footballers, not plain blocks, at screenshot size.
+  const trim = kit.trim || [245, 248, 252];
+  r.addBox(V.lerp(j.pelvis, j.chest, 0.74), [0.48, 0.09, 0.28], trim, [0, facingY, -tilt]);
   r.addBox(V.lerp(j.pelvis, j.chest, 0.08), [0.4, 0.2, 0.24], kit.shorts, [0, facingY, -tilt]);
   r.addBox(j.head, [0.24, 0.28, 0.24], kit.skin || SKIN, [0, facingY, -tilt * 0.6]);
   r.addBox(V.add(j.head, rotEuler([0, 0.13, -0.02], 0, facingY, 0)), [0.26, 0.07, 0.26], kit.hair || [30, 24, 20], [0, facingY, -tilt * 0.6]);
@@ -135,6 +139,7 @@ function drawFigure(r, joints, pos, facingY, kit) {
     r.addBox(j['ha' + s], [0.13, 0.13, 0.13], kit.gloves || (kit.skin || SKIN));
     r.addLimb(j['hip' + s], j['kn' + s], 0.16, kit.shorts);
     r.addLimb(j['kn' + s], j['ft' + s], 0.13, kit.socks);
+    r.addBox(V.lerp(j['kn' + s], j['ft' + s], 0.22), [0.15, 0.07, 0.15], trim);
     r.addBox(j['ft' + s], [0.11, 0.08, 0.26], [20, 20, 24], [0, facingY, 0]);
   }
 }
@@ -250,7 +255,7 @@ function drawStands(r, tex) {
   stripQuad([-15, 0, -2.6], [15, 0, -2.6], [15, 1.05, -2.6], [-15, 1.05, -2.6], [30, 60, 100], { tex: tex.boards, uv: uvFull, noFog: true }, 8);
   stripQuad([-15, 1.05, -2.6], [15, 1.05, -2.6], [15, 2.1, -2.6], [-15, 2.1, -2.6], [30, 60, 100], { tex: tex.boardsAlt, uv: uvFull, noFog: true }, 8);
   for (const s of [-1, 1]) {
-    const uvSide = s < 0 ? [[1, 1], [0, 1], [0, 0], [1, 0]] : uvFull;
+    const uvSide = s < 0 ? uvFull : [[1, 1], [0, 1], [0, 0], [1, 0]];
     stripQuad([s * 13.5, 0, 14], [s * 13.5, 0, -2.6], [s * 13.5, 1.05, -2.6], [s * 13.5, 1.05, 14], [30, 60, 100], { tex: tex.boards, uv: uvSide, noFog: true }, 6);
   }
 }
@@ -302,7 +307,31 @@ function drawBallAndFx(r, st, time) {
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.beginPath(); ctx.ellipse(ground[0], ground[1], shR, shR * 0.32, 0, 0, Math.PI * 2); ctx.fill();
   }
-  const rad = Math.max(3.5, 68 / bs[2]);
+  const rad = Math.max(4.2, 80 / bs[2]);
+  // Motion trail: fading ghosts along the recent flight path so a goal
+  // frozen in the net still reads as a struck ball.
+  if (b.trail) {
+    for (let i = 0; i < b.trail.length; i++) {
+      const ts = r.toScreen(b.trail[i]);
+      if (!ts) continue;
+      const tr = Math.max(2, rad * (0.35 + 0.5 * (i / b.trail.length)));
+      ctx.fillStyle = `rgba(255,255,255,${0.10 + 0.16 * (i / b.trail.length)})`;
+      ctx.beginPath(); ctx.arc(ts[0], ts[1], tr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Soft halo so the ball pops against the net and boards.
+  const halo = ctx.createRadialGradient(bs[0], bs[1], rad * 0.4, bs[0], bs[1], rad * 2.6);
+  halo.addColorStop(0, 'rgba(255,255,255,.28)'); halo.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(bs[0], bs[1], rad * 2.6, 0, Math.PI * 2); ctx.fill();
+  // Net ripple rings around a ball that has just hit the net.
+  if (b.netRipple > 0) {
+    ctx.strokeStyle = `rgba(235,245,255,${0.55 * b.netRipple})`;
+    ctx.lineWidth = 1.6;
+    for (const m of [1.9, 2.9, 4.0]) {
+      ctx.beginPath(); ctx.ellipse(bs[0], bs[1], rad * m, rad * m * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
   const grad = ctx.createRadialGradient(bs[0] - rad * 0.35, bs[1] - rad * 0.35, rad * 0.15, bs[0], bs[1], rad);
   grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.75, '#dfe9f2'); grad.addColorStop(1, '#9fb4c6');
   ctx.fillStyle = grad;

@@ -9,17 +9,17 @@ import { sfx } from './audio.js';
 
 export const ROUNDS = [
   { name: 'QUARTER FINAL', team: 'FC PIXELTON', read: 0.24, honesty: 0.8,
-    keeperKit: { shirt: [250, 205, 40], shorts: [24, 24, 28], socks: [250, 205, 40], gloves: [240, 240, 240], skin: [232, 183, 140], hair: [40, 30, 20] },
-    shooterKit: { shirt: [40, 170, 80], shorts: [240, 240, 240], socks: [40, 170, 80], skin: [150, 100, 66], hair: [15, 12, 10] } },
+    keeperKit: { shirt: [250, 205, 40], shorts: [24, 24, 28], socks: [250, 205, 40], trim: [20, 32, 60], gloves: [240, 240, 240], skin: [232, 183, 140], hair: [40, 30, 20] },
+    shooterKit: { shirt: [40, 170, 80], shorts: [240, 240, 240], socks: [40, 170, 80], trim: [245, 248, 252], skin: [150, 100, 66], hair: [15, 12, 10] } },
   { name: 'SEMI FINAL', team: 'RETRO ROVERS', read: 0.4, honesty: 0.7,
-    keeperKit: { shirt: [220, 60, 160], shorts: [240, 240, 240], socks: [220, 60, 160], gloves: [255, 220, 60], skin: [150, 100, 66], hair: [15, 12, 10] },
-    shooterKit: { shirt: [130, 80, 220], shorts: [24, 24, 28], socks: [130, 80, 220], skin: [232, 183, 140], hair: [90, 60, 30] } },
+    keeperKit: { shirt: [220, 60, 160], shorts: [240, 240, 240], socks: [220, 60, 160], trim: [245, 248, 252], gloves: [255, 220, 60], skin: [150, 100, 66], hair: [15, 12, 10] },
+    shooterKit: { shirt: [130, 80, 220], shorts: [24, 24, 28], socks: [130, 80, 220], trim: [255, 210, 62], skin: [232, 183, 140], hair: [90, 60, 30] } },
   { name: 'FINAL', team: 'CHAMPION CITY', read: 0.55, honesty: 0.6,
-    keeperKit: { shirt: [215, 40, 45], shorts: [18, 18, 22], socks: [215, 40, 45], gloves: [240, 240, 240], skin: [232, 183, 140], hair: [20, 16, 12] },
-    shooterKit: { shirt: [28, 28, 34], shorts: [215, 40, 45], socks: [28, 28, 34], skin: [150, 100, 66], hair: [15, 12, 10] } },
+    keeperKit: { shirt: [215, 40, 45], shorts: [18, 18, 22], socks: [215, 40, 45], trim: [245, 248, 252], gloves: [240, 240, 240], skin: [232, 183, 140], hair: [20, 16, 12] },
+    shooterKit: { shirt: [28, 28, 34], shorts: [215, 40, 45], socks: [28, 28, 34], trim: [215, 40, 45], skin: [150, 100, 66], hair: [15, 12, 10] } },
 ];
-const YOU_SHOOTER = { shirt: [38, 178, 230], shorts: [245, 248, 252], socks: [38, 178, 230], skin: [232, 183, 140], hair: [40, 30, 20] };
-const YOU_KEEPER = { shirt: [255, 140, 40], shorts: [18, 18, 22], socks: [255, 140, 40], gloves: [245, 248, 252], skin: [150, 100, 66], hair: [15, 12, 10] };
+const YOU_SHOOTER = { shirt: [38, 178, 230], shorts: [245, 248, 252], socks: [38, 178, 230], trim: [255, 210, 62], skin: [232, 183, 140], hair: [40, 30, 20] };
+const YOU_KEEPER = { shirt: [255, 140, 40], shorts: [18, 18, 22], socks: [255, 140, 40], trim: [18, 18, 22], gloves: [245, 248, 252], skin: [150, 100, 66], hair: [15, 12, 10] };
 
 const GOAL_LINES = ['GOAL! Buried in the corner!', 'GOAL! Sent him the wrong way.', 'GOAL! Top bins!', 'GOAL! Too hot to handle!'];
 const SAVE_LINES = ['SAVED! He read it all the way.', 'SAVED! Strong wrists!', 'SAVED! Fingertips deny you.'];
@@ -40,7 +40,7 @@ export function createGame(seed) {
     power: { value: 0, dir: 1, active: false },
     keeper: { kit: ROUNDS[0].keeperKit, diveZone: null, diveT: 0 },
     shooter: { kit: YOU_SHOOTER, pos: [-0.85, 0, 14.3], phase: 'stand', t: 0, lean: 0 },
-    ball: { pos: [0, 0.11, GOAL.spotZ], visible: true, spin: 0 },
+    ball: { pos: [0, 0.11, GOAL.spotZ], visible: true, spin: 0, trail: [], netRipple: 0 },
     flight: null, outcome: null,
     keep: { tellCol: 1, pick: null, cpuTarget: null, cpuPower: 70 },
     confetti: [], banner: null, prompt: '',
@@ -54,6 +54,7 @@ export function createGame(seed) {
   function resetKickVisuals(shooterIsYou) {
     st.keeper.diveZone = null; st.keeper.diveT = 0;
     st.ball.pos = [0, 0.11, GOAL.spotZ]; st.ball.visible = true; st.ball.spin = 0;
+    st.ball.trail = []; st.ball.netRipple = 0;
     st.flight = null; st.banner = null;
     st.shooter.pos = [-0.95, 0, 13.6]; st.shooter.phase = 'stand'; st.shooter.t = 0; st.shooter.lean = 0;
     st.shooter.kit = shooterIsYou ? YOU_SHOOTER : ROUNDS[st.round].shooterKit;
@@ -213,7 +214,7 @@ export function createGame(seed) {
     log(o.line);
     st.banner = { main: goal ? 'GOAL!' : o.kind === 'save' ? 'SAVED!' : o.kind.startsWith('post') ? 'POST!' : 'MISS!', sub: o.line, bad: o.who === 'you' ? !goal : goal };
     st.shooter.phase = goal ? (o.who === 'you' ? 'celebrate' : 'celebrate') : (o.who === 'you' ? 'deject' : 'deject');
-    if (goal) { sfx.goal(); spawnConfetti(o.who === 'you' ? 150 : 60); }
+    if (goal) { sfx.goal(); spawnConfetti(o.who === 'you' ? 150 : 60); st.ball.netRipple = 1; }
     else if (o.kind === 'save') sfx.save();
     else if (o.kind.startsWith('post')) sfx.post();
     else sfx.miss();
@@ -231,6 +232,9 @@ export function createGame(seed) {
     if (t < 0.72) st.ball.pos = bez(f.from, f.ctrl, f.mid, t / 0.72);
     else st.ball.pos = V_lerp(f.mid, f.end, (t - 0.72) / 0.28);
     st.ball.spin += dt * 14;
+    // Keep a short flight trail for the renderer's motion ghosts.
+    st.ball.trail.push([...st.ball.pos]);
+    if (st.ball.trail.length > 7) st.ball.trail.shift();
     if (f.t >= 1 && st.phase !== 'result') applyOutcome();
   }
   function V_lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -249,6 +253,7 @@ export function createGame(seed) {
     updateConfetti(dt);
     st.shooter.t += dt;
     if (st.frozen) { updateFlight(0); return; }
+    if (st.ball.netRipple > 0) st.ball.netRipple = Math.max(0, st.ball.netRipple - dt * 0.45);
     st.phaseT += dt;
     switch (st.phase) {
       case 'title': break;
@@ -369,6 +374,10 @@ export function createGame(seed) {
       st.phase = 'result';
       st.keeper.diveZone = 3; st.keeper.diveT = 1;
       st.ball.pos = [3.9, 2.5, -0.7]; st.ball.spin = 2.2;
+      // Seed the flight trail + net ripple so the frozen goal reads as a
+      // struck ball burying itself in the top corner.
+      st.ball.netRipple = 0.9;
+      st.ball.trail = [[1.15, 1.55, 7.6], [2.05, 2.15, 5.2], [2.85, 2.45, 3.0], [3.45, 2.52, 1.2], [3.8, 2.5, -0.1]];
       st.shooter.phase = 'celebrate'; st.shooter.t = 0.3; st.shooter.pos = [-1.55, 0, 12.6];
       st.banner = { main: 'GOAL!', sub: 'Buried in the corner!', bad: false };
       st.outcome = { who: 'you', kind: 'goal', line: 'GOAL! Buried in the corner!' };
